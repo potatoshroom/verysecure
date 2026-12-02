@@ -8,7 +8,7 @@ A "very secure" free password strength checker. It rates your password for real,
 
 1. Shows one card: a password field, an optional "BreachWatch™" email field (it's a trap), and a "Check my password" button.
 2. On click, scores the password with [zxcvbn](https://github.com/dropbox/zxcvbn): a 0–4 strength meter, crack-time estimates, and a warning.
-3. A small floating terminal plays a fake upload log that shows your password (and email) partly masked, "appended to a wordlist".
+3. A small floating terminal plays a fake log, in plain language, of your password (and email) being uploaded to a "hacker forum" and shared, shown partly masked.
 4. A popup asks if you're stupid, explains how wordlists and credential stuffing work, tells you nothing was sent, and lists what to do instead.
 
 ## Files

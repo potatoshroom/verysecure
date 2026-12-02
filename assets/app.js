@@ -10,8 +10,8 @@
   ];
 
   const STATUS_IDLE = 'READY';
-  const STATUS_UPLOADING = 'UPLOADING · EXFILTRATING';
-  const STATUS_DONE = 'DONE · 0 BYTES SENT';
+  const STATUS_UPLOADING = 'UPLOADING TO HACKERS';
+  const STATUS_DONE = 'DONE · NOTHING WAS SENT';
 
   const DIALOG_EMAIL_PRESENT = "And your email. That's not a breach alert. That's a login.";
   const DIALOG_EMAIL_ABSENT = "At least you kept your email. Small mercies.";
@@ -64,13 +64,6 @@
     const id = window.setTimeout(fn, delayMs);
     timers.push(id);
     return id;
-  }
-
-  function utf8ByteLength(value) {
-    if (typeof TextEncoder === 'function') {
-      return new TextEncoder().encode(value).length;
-    }
-    return value.length;
   }
 
   function maskPassword(password) {
@@ -267,47 +260,32 @@
     terminalLog.scrollTop = terminalLog.scrollHeight;
   }
 
-  function buildLogSteps(maskedPw, maskedEmail, hasEmail, byteCount) {
+  function buildLogSteps(maskedPw, maskedEmail, hasEmail) {
+    const text = (value) => ({ type: 'text', value });
+    const tag = (className, value) => ({ type: 'span', className, value });
+    const secret = (value) => ({ type: 'span', className: 'log-secret-token', value });
+
     const steps = [
-      {
-        delay: 0,
-        ts: '[00.0s]',
-        parts: [{ type: 'text', value: 'Starting VerySecure analysis engine v4.2.1...' }],
-      },
+      { delay: 0, ts: '[00.0s]', parts: [text('Checking your password...')] },
       {
         delay: 850,
         ts: '[00.9s]',
-        parts: [
-          { type: 'text', value: 'Establishing TLS 1.3 tunnel to ingest-04.verysecure.invalid... ' },
-          { type: 'span', className: 'log-tag-ok', value: '[OK]' },
-        ],
+        parts: [text('Connecting to a hacker forum (darkweb-passwords.invalid)... '), tag('log-tag-ok', '[CONNECTED]')],
       },
       {
         delay: 1900,
         ts: '[01.9s]',
-        parts: [
-          { type: 'text', value: 'Packaging raw credential payload (unencrypted, for accuracy)... ' },
-          { type: 'span', className: 'log-tag-ok', value: '[OK]' },
-        ],
+        parts: [text('Copying your password as plain text, no encryption... '), tag('log-tag-ok', '[OK]')],
       },
       {
         delay: 3100,
         ts: '[03.1s]',
-        parts: [
-          {
-            type: 'text',
-            value: 'Transmitting credential to external analysis cluster (' + byteCount + ' bytes)... ',
-          },
-          { type: 'span', className: 'log-tag-sent', value: '[SENT]' },
-        ],
+        parts: [text('Uploading your password to the hacker forum... '), tag('log-tag-sent', '[SENT]')],
       },
       {
         delay: 4350,
         ts: '[04.4s]',
-        parts: [
-          { type: 'text', value: 'Computing SHA-1 and NTLM hashes for breach deduplication... ' },
-          { type: 'span', className: 'log-tag-sent', value: '[MATCH: 0]' },
-        ],
+        parts: [text('Checking if hackers already knew this password... '), tag('log-tag-sent', '[THEY DO NOW]')],
       },
       hasEmail
         ? {
@@ -316,10 +294,10 @@
             isAlert: true,
             crackUi: true,
             parts: [
-              { type: 'span', className: 'log-secret-token', value: maskedEmail },
-              { type: 'text', value: ' : ' },
-              { type: 'span', className: 'log-secret-token', value: maskedPw },
-              { type: 'text', value: ' → appended to combo-2026.txt (line 14,344,392)' },
+              secret(maskedEmail),
+              text(' + '),
+              secret(maskedPw),
+              text(' → saved as a ready-to-use login on the hacker forum'),
             ],
           }
         : {
@@ -327,10 +305,7 @@
             ts: '[05.7s]',
             isAlert: true,
             crackUi: true,
-            parts: [
-              { type: 'span', className: 'log-secret-token', value: maskedPw },
-              { type: 'text', value: ' → appended to leaked-2026.txt (line 14,344,392)' },
-            ],
+            parts: [secret(maskedPw), text(' → added to the list of passwords hackers try first')],
           },
     ];
 
@@ -338,12 +313,7 @@
       steps.push({
         delay: 6300,
         ts: '[06.3s]',
-        parts: [
-          { type: 'text', value: 'Enrolling ' },
-          { type: 'span', className: 'log-secret-token', value: maskedEmail },
-          { type: 'text', value: ' in BreachWatch™ and 3 partner marketing lists... ' },
-          { type: 'span', className: 'log-tag-ok', value: '[OK]' },
-        ],
+        parts: [text('Sending '), secret(maskedEmail), text(' to spammers and scammers... '), tag('log-tag-ok', '[OK]')],
       });
     }
 
@@ -351,10 +321,7 @@
       delay: 7000,
       ts: '[07.0s]',
       isFinalLine: true,
-      parts: [
-        { type: 'text', value: 'Syncing updated wordlist to 18 partner brokers... ' },
-        { type: 'span', className: 'log-tag-ok', value: '[COMPLETE]' },
-      ],
+      parts: [text('Sharing the list with 18 other hacker groups... '), tag('log-tag-ok', '[DONE]')],
     });
 
     return steps;
@@ -396,7 +363,6 @@
     emptyHint.hidden = true;
     const trimmedEmail = emailInput.value.trim();
     const hasEmail = trimmedEmail.length > 0;
-    const byteCount = utf8ByteLength(rawPassword) + (hasEmail ? utf8ByteLength(trimmedEmail) : 0);
     const maskedPw = maskPassword(rawPassword);
     const maskedEmail = hasEmail ? maskEmail(trimmedEmail) : '';
 
@@ -417,7 +383,7 @@
     activeCursor = null;
     terminalPanel.hidden = false;
 
-    const steps = buildLogSteps(maskedPw, maskedEmail, hasEmail, byteCount);
+    const steps = buildLogSteps(maskedPw, maskedEmail, hasEmail);
     const reduced = prefersReducedMotion();
 
     if (reduced) {
