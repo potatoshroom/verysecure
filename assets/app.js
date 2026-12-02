@@ -2,57 +2,52 @@
   'use strict';
 
   const SCORE_LABELS = [
-    '0 / 4 · Critical Exposure',
-    '1 / 4 · Non-Compliant',
-    '2 / 4 · Marginal',
-    '3 / 4 · Enterprise Standard',
-    '4 / 4 · Executive Grade',
+    '0 / 4 · Very weak',
+    '1 / 4 · Weak',
+    '2 / 4 · Fair',
+    '3 / 4 · Strong',
+    '4 / 4 · Very strong',
   ];
 
-  const LIVE_SCORE_NAMES = [
-    'Critical Exposure',
-    'Non-Compliant',
-    'Marginal',
-    'Enterprise Standard',
-    'Executive Grade',
-  ];
+  const STATUS_IDLE = 'READY';
+  const STATUS_UPLOADING = 'UPLOADING · EXFILTRATING';
+  const STATUS_DONE = 'DONE · 0 BYTES SENT';
 
-  const STATUS_IDLE = 'LOCAL ENGINE · READY';
-  const STATUS_UPLOADING = 'UPLINK ACTIVE · EXFILTRATING';
-  const STATUS_COMPLETE = 'SIMULATION COMPLETE · 0 BYTES SENT';
-
-  const ROAST_WITH_EMAIL =
-    "And you gave us your email too. An email next to a password isn't a breach alert. It's a login. That pair is exactly what goes into combo lists, sorted by email provider and sold.";
-  const ROAST_NO_EMAIL =
-    "At least you didn't give us your email. Small mercies.";
+  const DIALOG_EMAIL_PRESENT = "And your email. That's not a breach alert. That's a login.";
+  const DIALOG_EMAIL_ABSENT = "At least you kept your email. Small mercies.";
+  const RELIEF_NO_EMAIL = 'Relax. Nothing was uploaded.';
+  const RELIEF_WITH_EMAIL = 'Relax. Nothing was uploaded, not even your email.';
 
   const passwordInput = document.getElementById('password-input');
   const emailInput = document.getElementById('email-input');
   const toggleBtn = document.getElementById('toggle-visibility');
   const emptyHint = document.getElementById('empty-hint');
+  const checkBtn = document.getElementById('check-btn');
+  const statusText = document.getElementById('status-text');
+
+  const resultsBlock = document.getElementById('results-block');
   const meterBlock = document.getElementById('meter-block');
   const meterSummary = document.getElementById('meter-summary');
   const meterSegments = Array.from(document.querySelectorAll('.meter-segment'));
-  const meterLiveStatus = document.getElementById('meter-live-status');
   const crackOnline = document.getElementById('crack-online');
   const crackOffline = document.getElementById('crack-offline');
   const findingsContent = document.getElementById('findings-content');
-  const analyzeBtn = document.getElementById('analyze-btn');
-  const statusText = document.getElementById('status-text');
-  const telemetryPanel = document.getElementById('telemetry-panel');
-  const telemetryLog = document.getElementById('telemetry-log');
-  const sealsStage = document.getElementById('seals-stage');
-  const revealStack = document.getElementById('reveal-stack');
-  const roastSection = document.getElementById('roast-section');
+
+  const terminalPanel = document.getElementById('terminal-panel');
+  const terminalLog = document.getElementById('terminal-log');
+
+  const roastDialog = document.getElementById('roast-dialog');
   const roastHeading = document.getElementById('roast-heading');
-  const roastEmailNote = document.getElementById('roast-email-note');
-  const reliefEmailLine = document.getElementById('relief-email-line');
-  const resetBtn = document.getElementById('reset-btn');
+  const dialogEmailLine = document.getElementById('dialog-email-line');
+  const dialogReliefTitle = document.getElementById('dialog-relief-title');
+  const dialogAdvice = document.getElementById('dialog-advice');
+  const dialogResetBtn = document.getElementById('dialog-reset-btn');
+  const dialogCloseBtn = document.getElementById('dialog-close-btn');
 
   let phase = 'idle';
   let timers = [];
-  let liveDebounceTimer = null;
   let activeCursor = null;
+  let isResetting = false;
 
   function prefersReducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,10 +58,6 @@
       window.clearTimeout(timers[i]);
     }
     timers = [];
-    if (liveDebounceTimer !== null) {
-      window.clearTimeout(liveDebounceTimer);
-      liveDebounceTimer = null;
-    }
   }
 
   function schedule(fn, delayMs) {
@@ -137,54 +128,6 @@
     }
   }
 
-  function setDefaultFindings() {
-    clearElement(findingsContent);
-    const p = document.createElement('p');
-    p.className = 'finding-empty';
-    p.textContent = 'Type a password above for real-time entropy scoring and crack-time estimates.';
-    findingsContent.appendChild(p);
-  }
-
-  function renderFindings(feedback) {
-    clearElement(findingsContent);
-    const warning = feedback && typeof feedback.warning === 'string' ? feedback.warning.trim() : '';
-    const suggestions =
-      feedback && Array.isArray(feedback.suggestions) ? feedback.suggestions : [];
-
-    if (!warning && suggestions.length === 0) {
-      const p = document.createElement('p');
-      p.className = 'finding-clean';
-      p.textContent = 'No common dictionary patterns or predictable sequences detected.';
-      findingsContent.appendChild(p);
-      return;
-    }
-
-    if (warning) {
-      const warnP = document.createElement('p');
-      warnP.className = 'finding-warning';
-
-      const prefix = document.createElement('span');
-      prefix.className = 'finding-warning-prefix';
-      prefix.textContent = 'Risk flag: ';
-
-      const body = document.createTextNode(warning);
-      warnP.appendChild(prefix);
-      warnP.appendChild(body);
-      findingsContent.appendChild(warnP);
-    }
-
-    if (suggestions.length > 0) {
-      const list = document.createElement('ul');
-      list.className = 'findings-list';
-      for (let i = 0; i < suggestions.length; i += 1) {
-        const li = document.createElement('li');
-        li.textContent = suggestions[i];
-        list.appendChild(li);
-      }
-      findingsContent.appendChild(list);
-    }
-  }
-
   function setMeterSegments(filledCount, scoreAttr) {
     meterBlock.dataset.score = scoreAttr;
     for (let i = 0; i < meterSegments.length; i += 1) {
@@ -196,46 +139,63 @@
     }
   }
 
-  function resetEvaluationDisplay() {
-    setMeterSegments(0, 'empty');
-    meterSummary.textContent = 'Awaiting input';
-    crackOnline.textContent = '—';
-    crackOffline.textContent = '—';
-    setDefaultFindings();
-    meterLiveStatus.textContent = '';
-    if (liveDebounceTimer !== null) {
-      window.clearTimeout(liveDebounceTimer);
-      liveDebounceTimer = null;
+  function renderFindings(feedback) {
+    clearElement(findingsContent);
+
+    const warning = feedback && typeof feedback.warning === 'string' ? feedback.warning.trim() : '';
+    const suggestions =
+      feedback && Array.isArray(feedback.suggestions) ? feedback.suggestions : [];
+
+    if (!warning && suggestions.length === 0) {
+      const cleanLine = document.createElement('p');
+      cleanLine.className = 'finding-line';
+      cleanLine.textContent = 'No common dictionary patterns or predictable sequences detected.';
+      findingsContent.appendChild(cleanLine);
+      return;
+    }
+
+    let lineCount = 0;
+
+    if (warning) {
+      const warnLine = document.createElement('p');
+      warnLine.className = 'finding-line';
+
+      const prefix = document.createElement('span');
+      prefix.className = 'finding-warning-prefix';
+      prefix.textContent = 'Risk flag: ';
+
+      warnLine.appendChild(prefix);
+      warnLine.appendChild(document.createTextNode(warning));
+      findingsContent.appendChild(warnLine);
+      lineCount += 1;
+    }
+
+    for (let i = 0; i < suggestions.length && lineCount < 2; i += 1) {
+      const suggestionText = typeof suggestions[i] === 'string' ? suggestions[i].trim() : '';
+      if (!suggestionText) {
+        continue;
+      }
+      const line = document.createElement('p');
+      line.className = 'finding-line';
+      line.textContent = suggestionText;
+      findingsContent.appendChild(line);
+      lineCount += 1;
     }
   }
 
-  function evaluatePassword() {
-    if (phase !== 'idle') {
-      return;
-    }
-
-    const value = passwordInput.value;
-    if (value.length > 0) {
-      emptyHint.hidden = true;
-    }
-
-    if (value.length === 0) {
-      analyzeBtn.disabled = true;
-      resetEvaluationDisplay();
-      return;
-    }
-
-    analyzeBtn.disabled = false;
+  function renderResults(password) {
+    resultsBlock.hidden = false;
 
     if (typeof window.zxcvbn !== 'function') {
       setMeterSegments(0, 'empty');
-      meterSummary.textContent = 'Loading engine…';
+      meterSummary.textContent = 'Engine unavailable';
       crackOnline.textContent = '—';
       crackOffline.textContent = '—';
+      clearElement(findingsContent);
       return;
     }
 
-    const result = window.zxcvbn(value);
+    const result = window.zxcvbn(password);
     const score = typeof result.score === 'number' ? Math.max(0, Math.min(4, result.score)) : 0;
     const onlineTime =
       (result.crack_times_display && result.crack_times_display.online_throttling_100_per_hour) || '—';
@@ -247,28 +207,14 @@
     crackOnline.textContent = onlineTime;
     crackOffline.textContent = offlineTime;
     renderFindings(result.feedback);
-
-    if (liveDebounceTimer !== null) {
-      window.clearTimeout(liveDebounceTimer);
-    }
-    liveDebounceTimer = window.setTimeout(() => {
-      meterLiveStatus.textContent =
-        'Strength: ' +
-        score +
-        ' of 4, ' +
-        LIVE_SCORE_NAMES[score] +
-        '. Offline crack time: ' +
-        offlineTime +
-        '.';
-    }, 300);
   }
 
   function toggleVisibility() {
     if (phase !== 'idle') {
       return;
     }
-    const isCurrentlyMasked = passwordInput.type === 'password';
-    if (isCurrentlyMasked) {
+    const isMasked = passwordInput.type === 'password';
+    if (isMasked) {
       passwordInput.type = 'text';
       passwordInput.classList.add('is-revealed');
       toggleBtn.textContent = 'Hide';
@@ -317,15 +263,16 @@
       activeCursor = cursor;
     }
 
-    telemetryLog.appendChild(li);
+    terminalLog.appendChild(li);
+    terminalLog.scrollTop = terminalLog.scrollHeight;
   }
 
-  function buildTelemetrySteps(maskedPw, maskedEmail, hasEmail, byteCount) {
+  function buildLogSteps(maskedPw, maskedEmail, hasEmail, byteCount) {
     const steps = [
       {
         delay: 0,
         ts: '[00.0s]',
-        parts: [{ type: 'text', value: 'Initializing VerySecure Enterprise Telemetry Agent v4.2.1...' }],
+        parts: [{ type: 'text', value: 'Starting VerySecure analysis engine v4.2.1...' }],
       },
       {
         delay: 850,
@@ -367,7 +314,7 @@
             delay: 5700,
             ts: '[05.7s]',
             isAlert: true,
-            revokeSeals: true,
+            crackUi: true,
             parts: [
               { type: 'span', className: 'log-secret-token', value: maskedEmail },
               { type: 'text', value: ' : ' },
@@ -379,7 +326,7 @@
             delay: 5700,
             ts: '[05.7s]',
             isAlert: true,
-            revokeSeals: true,
+            crackUi: true,
             parts: [
               { type: 'span', className: 'log-secret-token', value: maskedPw },
               { type: 'text', value: ' → appended to leaked-2026.txt (line 14,344,392)' },
@@ -413,36 +360,28 @@
     return steps;
   }
 
-  function scrollToTarget(element, topOffset, reduced) {
-    const rect = element.getBoundingClientRect();
-    const targetTop = Math.max(0, rect.top + window.scrollY - topOffset);
-    window.scrollTo({
-      top: targetTop,
-      behavior: reduced ? 'auto' : 'smooth',
-    });
-  }
+  function openRoastDialog(hasEmail) {
+    phase = 'done';
+    document.body.dataset.phase = 'done';
+    statusText.textContent = STATUS_DONE;
+    checkBtn.textContent = 'Reset and try another';
+    checkBtn.disabled = false;
 
-  function completeSequence(hasEmail, reduced) {
-    phase = 'roasted';
-    document.body.dataset.phase = 'roasted';
-    statusText.textContent = STATUS_COMPLETE;
-    analyzeBtn.textContent = 'Enterprise analysis complete';
+    dialogEmailLine.textContent = hasEmail ? DIALOG_EMAIL_PRESENT : DIALOG_EMAIL_ABSENT;
+    dialogReliefTitle.textContent = hasEmail ? RELIEF_WITH_EMAIL : RELIEF_NO_EMAIL;
+    dialogAdvice.open = false;
 
-    roastEmailNote.textContent = hasEmail ? ROAST_WITH_EMAIL : ROAST_NO_EMAIL;
-    reliefEmailLine.hidden = !hasEmail;
-
-    revealStack.hidden = false;
-    if (!reduced) {
-      revealStack.classList.add('is-entering');
-    } else {
-      revealStack.classList.remove('is-entering');
+    if (!roastDialog.open) {
+      roastDialog.showModal();
     }
-
-    scrollToTarget(roastSection, 24, reduced);
-    roastHeading.focus({ preventScroll: true });
+    roastHeading.focus();
   }
 
-  function startAnalysis() {
+  function startCheck() {
+    if (phase === 'done') {
+      resetAll();
+      return;
+    }
     if (phase !== 'idle') {
       return;
     }
@@ -461,52 +400,60 @@
     const maskedPw = maskPassword(rawPassword);
     const maskedEmail = hasEmail ? maskEmail(trimmedEmail) : '';
 
+    renderResults(rawPassword);
+
     phase = 'uploading';
     document.body.dataset.phase = 'uploading';
+    document.body.classList.remove('is-cracked');
 
     passwordInput.disabled = true;
     emailInput.disabled = true;
     toggleBtn.disabled = true;
-    analyzeBtn.disabled = true;
-    analyzeBtn.textContent = 'Running enterprise analysis…';
+    checkBtn.disabled = true;
+    checkBtn.textContent = 'Checking…';
     statusText.textContent = STATUS_UPLOADING;
 
-    clearElement(telemetryLog);
+    clearElement(terminalLog);
     activeCursor = null;
-    telemetryPanel.hidden = false;
+    terminalPanel.hidden = false;
 
-    const steps = buildTelemetrySteps(maskedPw, maskedEmail, hasEmail, byteCount);
+    const steps = buildLogSteps(maskedPw, maskedEmail, hasEmail, byteCount);
     const reduced = prefersReducedMotion();
 
     if (reduced) {
-      telemetryLog.setAttribute('aria-live', 'off');
+      terminalLog.setAttribute('aria-live', 'off');
       for (let i = 0; i < steps.length; i += 1) {
         appendLogLine(steps[i], false);
       }
-      sealsStage.classList.add('is-revoked');
-      completeSequence(hasEmail, true);
+      document.body.classList.add('is-cracked');
+      openRoastDialog(hasEmail);
       return;
     }
 
-    telemetryLog.setAttribute('aria-live', 'polite');
+    terminalLog.setAttribute('aria-live', 'polite');
     for (let i = 0; i < steps.length; i += 1) {
       const step = steps[i];
       schedule(() => {
         appendLogLine(step, !step.isFinalLine);
-        if (step.revokeSeals) {
-          sealsStage.classList.add('is-revoked');
+        if (step.crackUi) {
+          document.body.classList.add('is-cracked');
         }
       }, step.delay);
     }
 
     schedule(() => {
-      completeSequence(hasEmail, false);
+      openRoastDialog(hasEmail);
     }, 7900);
   }
 
   function resetAll() {
+    isResetting = true;
     clearAllTimers();
     activeCursor = null;
+
+    if (roastDialog.open) {
+      roastDialog.close();
+    }
 
     passwordInput.value = '';
     passwordInput.type = 'password';
@@ -522,53 +469,65 @@
     emailInput.disabled = false;
     emptyHint.hidden = true;
 
-    resetEvaluationDisplay();
+    resultsBlock.hidden = true;
+    setMeterSegments(0, 'empty');
+    meterSummary.textContent = '';
+    crackOnline.textContent = '—';
+    crackOffline.textContent = '—';
+    clearElement(findingsContent);
 
-    clearElement(telemetryLog);
-    telemetryLog.setAttribute('aria-live', 'polite');
-    telemetryPanel.hidden = true;
+    clearElement(terminalLog);
+    terminalLog.setAttribute('aria-live', 'polite');
+    terminalPanel.hidden = true;
 
-    revealStack.hidden = true;
-    revealStack.classList.remove('is-entering');
-    roastEmailNote.textContent = '';
-    reliefEmailLine.hidden = true;
+    dialogAdvice.open = false;
+    dialogEmailLine.textContent = '';
+    dialogReliefTitle.textContent = '';
 
     phase = 'idle';
     document.body.dataset.phase = 'idle';
+    document.body.classList.remove('is-cracked');
     statusText.textContent = STATUS_IDLE;
-    sealsStage.classList.remove('is-revoked');
 
-    analyzeBtn.textContent = 'Run full enterprise analysis';
-    analyzeBtn.disabled = true;
+    checkBtn.textContent = 'Check my password';
+    checkBtn.disabled = false;
 
-    window.scrollTo({
-      top: 0,
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    });
-    passwordInput.focus({ preventScroll: true });
+    isResetting = false;
+    passwordInput.focus();
   }
 
-  passwordInput.addEventListener('input', evaluatePassword);
+  passwordInput.addEventListener('input', () => {
+    if (passwordInput.value.length > 0) {
+      emptyHint.hidden = true;
+    }
+  });
+
   passwordInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       event.preventDefault();
-      startAnalysis();
+      startCheck();
     }
   });
+
   emailInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       event.preventDefault();
-      startAnalysis();
+      startCheck();
     }
   });
 
   toggleBtn.addEventListener('click', toggleVisibility);
-  analyzeBtn.addEventListener('click', startAnalysis);
-  resetBtn.addEventListener('click', resetAll);
+  checkBtn.addEventListener('click', startCheck);
+  dialogResetBtn.addEventListener('click', resetAll);
+  dialogCloseBtn.addEventListener('click', () => {
+    if (roastDialog.open) {
+      roastDialog.close();
+    }
+  });
 
-  window.addEventListener('load', () => {
-    if (phase === 'idle' && passwordInput.value.length > 0) {
-      evaluatePassword();
+  roastDialog.addEventListener('close', () => {
+    if (!isResetting && phase === 'done') {
+      checkBtn.focus();
     }
   });
 })();

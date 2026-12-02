@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VerySecure Enterprise | Password Strength Verification</title>
+  <title>VerySecure | Free Password Strength Checker</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./assets/styles.css">
   <script src="./vendor/zxcvbn.js" defer></script>
@@ -12,7 +12,7 @@
 </head>
 <body data-phase="idle">
   <header class="site-header">
-    <div class="page-container header-inner">
+    <div class="header-inner">
       <div class="brand">
         <svg class="brand-logo" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" focusable="false">
           <polygon points="9,2 19,2 25,8 25,17 14,26 3,17 3,8" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter"/>
@@ -20,53 +20,67 @@
           <line x1="14" y1="17" x2="14" y2="21.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
         </svg>
         <span class="brand-wordmark">VerySecure</span>
-        <span class="brand-divider" aria-hidden="true"></span>
-        <span class="brand-subtag">ENTERPRISE</span>
       </div>
       <div id="status-pill" class="status-pill" aria-live="polite">
         <span class="status-dot" aria-hidden="true"></span>
-        <span id="status-text">LOCAL ENGINE · READY</span>
+        <span id="status-text">READY</span>
       </div>
     </div>
   </header>
 
-  <main class="page-container main-content">
-    <div class="workspace-grid">
-      <section class="checker-card" id="checker-card" aria-labelledby="checker-title">
-        <p class="eyebrow">CREDENTIAL ENTROPY AUDIT · v4.2</p>
-        <h1 id="checker-title" class="checker-title">Enterprise Password Strength Verification</h1>
-        <p class="tagline">Military-grade entropy verification for regulated enterprises.</p>
+  <main class="page-main">
+    <section class="checker-card" id="checker-card" aria-labelledby="checker-title">
+      <p class="eyebrow">FREE PASSWORD CHECK</p>
+      <h1 id="checker-title" class="checker-title">How strong is your password?</h1>
+      <p class="card-description">Find out how long it would take a hacker to crack it. Free, instant, and private.</p>
 
-        <div class="field-group" role="region" aria-label="Password strength evaluation">
-          <label for="password-input" class="field-label">Password to evaluate</label>
-          <div class="password-row">
-            <input
-              id="password-input"
-              class="text-input password-input"
-              type="password"
-              placeholder="Enter a password to audit"
-              autocomplete="off"
-              autocapitalize="off"
-              autocorrect="off"
-              spellcheck="false"
-              aria-describedby="meter-summary findings-box"
-            >
-            <button
-              id="toggle-visibility"
-              class="toggle-btn"
-              type="button"
-              aria-pressed="false"
-              aria-controls="password-input"
-              aria-label="Show password"
-            >Show</button>
-          </div>
-          <p id="empty-hint" class="empty-hint" role="alert" hidden>Enter at least one character before running the enterprise analysis.</p>
+      <div class="field-group" role="region" aria-label="Password check">
+        <label for="password-input" class="field-label">Password</label>
+        <div class="password-row">
+          <input
+            id="password-input"
+            class="text-input password-input"
+            type="password"
+            placeholder="Enter a password to audit"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+          >
+          <button
+            id="toggle-visibility"
+            class="toggle-btn"
+            type="button"
+            aria-pressed="false"
+            aria-controls="password-input"
+            aria-label="Show password"
+          >Show</button>
         </div>
+        <p id="empty-hint" class="empty-hint" role="alert" hidden>Enter a password to check.</p>
+      </div>
 
+      <div class="email-block">
+        <label for="email-input" class="field-label">Email for breach alerts (optional)</label>
+        <input
+          id="email-input"
+          class="text-input"
+          type="email"
+          placeholder="you@example.com"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-describedby="email-helper"
+        >
+        <p id="email-helper" class="field-helper">Get a free BreachWatch™ alert if this password ever shows up in a data breach.</p>
+      </div>
+
+      <button id="check-btn" class="primary-btn" type="button">Check my password</button>
+
+      <div id="results-block" class="results-block" hidden>
         <div id="meter-block" class="meter-block" data-score="empty">
           <div class="meter-header">
-            <span class="section-label">Strength Classification</span>
-            <span id="meter-summary" class="meter-summary">Awaiting input</span>
+            <span class="section-label">Strength</span>
+            <span id="meter-summary" class="meter-summary"></span>
           </div>
           <div class="meter-track" aria-hidden="true">
             <span class="meter-segment"></span>
@@ -75,235 +89,65 @@
             <span class="meter-segment"></span>
             <span class="meter-segment"></span>
           </div>
-          <div id="meter-live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
         </div>
 
         <div class="crack-grid">
           <div class="crack-cell">
-            <span class="crack-label">Online attack (throttled, 100/hr)</span>
+            <span class="crack-label">Online attack (throttled)</span>
             <span id="crack-online" class="crack-value">—</span>
           </div>
           <div class="crack-cell">
-            <span class="crack-label">Offline attack (fast hash, 10B/sec)</span>
+            <span class="crack-label">Offline attack (fast hash)</span>
             <span id="crack-offline" class="crack-value">—</span>
           </div>
         </div>
 
-        <div id="findings-box" class="findings-box">
-          <div class="section-label">Engine Findings</div>
-          <div id="findings-content" class="findings-content">
-            <p class="finding-empty">Type a password above for real-time entropy scoring and crack-time estimates.</p>
-          </div>
-        </div>
-
-        <div class="breachwatch-block">
-          <p class="breachwatch-eyebrow">BREACHWATCH™ · OPTIONAL</p>
-          <label for="email-input" class="field-label">Email for breach alerts</label>
-          <input
-            id="email-input"
-            class="text-input"
-            type="email"
-            placeholder="name@company.com"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            aria-describedby="email-helper"
-          >
-          <p id="email-helper" class="field-helper">We'll notify you if this password shows up in a future data breach.</p>
-        </div>
-
-        <div class="action-row">
-          <button id="analyze-btn" class="primary-btn" type="button" disabled>Run full enterprise analysis</button>
-          <p id="analyze-helper" class="field-helper">Performs deep heuristic audit against corporate compliance thresholds.</p>
-        </div>
-
-        <div id="telemetry-panel" class="telemetry-panel" hidden>
-          <div class="telemetry-header">
-            <span>ENTERPRISE TELEMETRY STREAM</span>
-            <span>CHANNEL: INGEST-04</span>
-          </div>
-          <ol id="telemetry-log" class="telemetry-log" role="log" aria-live="polite" aria-relevant="additions"></ol>
-        </div>
-      </section>
-
-      <aside class="assurance-rail" aria-labelledby="assurance-heading">
-        <h2 id="assurance-heading" class="rail-heading">COMPLIANCE &amp; ATTESTATION</h2>
-        <div id="seals-stage" class="seals-stage">
-          <div class="seals-grid">
-            <div class="seal-card">
-              <svg class="seal-glyph" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
-                <polygon points="6,2 14,2 18,6 18,14 14,18 6,18 2,14 2,6" stroke="currentColor" stroke-width="1.5"/>
-                <polyline points="6.5,10 9,12.5 13.5,7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
-              </svg>
-              <div class="seal-copy">
-                <span class="seal-code">SOC 2-ish</span>
-                <span class="seal-sub">TYPE II VIBES</span>
-              </div>
-            </div>
-            <div class="seal-card">
-              <svg class="seal-glyph" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
-                <rect x="2.5" y="2.5" width="15" height="15" stroke="currentColor" stroke-width="1.5"/>
-                <circle cx="10" cy="10" r="3.5" stroke="currentColor" stroke-width="1.5"/>
-              </svg>
-              <div class="seal-copy">
-                <span class="seal-code">ISO 27001-Adjacent</span>
-                <span class="seal-sub">SELF-ATTESTED</span>
-              </div>
-            </div>
-            <div class="seal-card">
-              <svg class="seal-glyph" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
-                <polygon points="10,2 17,5 17,11 10,18 3,11 3,5" stroke="currentColor" stroke-width="1.5"/>
-                <line x1="7" y1="10" x2="13" y2="10" stroke="currentColor" stroke-width="1.5"/>
-              </svg>
-              <div class="seal-copy">
-                <span class="seal-code">FIPS 140-Mostly</span>
-                <span class="seal-sub">MATH-BASED</span>
-              </div>
-            </div>
-            <div class="seal-card">
-              <svg class="seal-glyph" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false">
-                <rect x="4" y="9" width="12" height="8.5" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" stroke="currentColor" stroke-width="1.5"/>
-              </svg>
-              <div class="seal-copy">
-                <span class="seal-code">Zero-Trust*</span>
-                <span class="seal-sub">*SHOULD APPLY HERE</span>
-              </div>
-            </div>
-          </div>
-          <div id="revoked-stamp" class="revoked-stamp" aria-hidden="true">REVOKED</div>
-        </div>
-
-        <dl class="assurance-ledger">
-          <div class="ledger-row">
-            <dt>Scoring Engine</dt>
-            <dd>zxcvbn (local)</dd>
-          </div>
-          <div class="ledger-row">
-            <dt>Encryption Tier</dt>
-            <dd>Military-grade</dd>
-          </div>
-          <div class="ledger-row">
-            <dt>Retention Policy</dt>
-            <dd>Strictly confidential*</dd>
-          </div>
-        </dl>
-      </aside>
-    </div>
-
-    <section class="trust-strip" id="trust-strip" aria-labelledby="trust-heading">
-      <h2 id="trust-heading" class="trust-eyebrow">TRUSTED BY 4 COMPANIES</h2>
-      <ul class="trust-logos">
-        <li class="trust-logo-item">
-          <svg class="trust-emblem" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">
-            <rect x="2" y="2" width="14" height="14" stroke="currentColor" stroke-width="1.5"/>
-            <line x1="9" y1="5" x2="9" y2="13" stroke="currentColor" stroke-width="1.5"/>
-            <line x1="5" y1="9" x2="13" y2="9" stroke="currentColor" stroke-width="1.5"/>
-          </svg>
-          <span class="wordmark-dental">BAYVIEW FAMILY DENTAL</span>
-        </li>
-        <li class="trust-logo-item">
-          <svg class="trust-emblem" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">
-            <polyline points="2,12 9,4 16,12" stroke="currentColor" stroke-width="1.5"/>
-            <line x1="2" y1="15" x2="16" y2="15" stroke="currentColor" stroke-width="1.5"/>
-          </svg>
-          <span class="wordmark-hoa">RIDGELINE HOA</span>
-        </li>
-        <li class="trust-logo-item">
-          <svg class="trust-emblem" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">
-            <polygon points="3,4 15,4 13,14 5,14" stroke="currentColor" stroke-width="1.5"/>
-            <line x1="6" y1="11" x2="12" y2="7" stroke="currentColor" stroke-width="1.5"/>
-          </svg>
-          <span class="wordmark-glass">DAVE'S AUTO GLASS LLC</span>
-        </li>
-        <li class="trust-logo-item">
-          <svg class="trust-emblem" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">
-            <polyline points="6,3 2,3 2,15 6,15" stroke="currentColor" stroke-width="1.5"/>
-            <polyline points="12,3 16,3 16,15 12,15" stroke="currentColor" stroke-width="1.5"/>
-          </svg>
-          <span class="wordmark-untitled">UNTITLED CORP (2)</span>
-        </li>
-      </ul>
+        <div id="findings-content" class="findings-content"></div>
+      </div>
     </section>
-
-    <div id="reveal-stack" class="reveal-stack" hidden>
-      <section id="roast-section" class="roast-sheet" aria-labelledby="roast-heading">
-        <p class="roast-eyebrow">INCIDENT REPORT · USER ERROR</p>
-        <h2 id="roast-heading" class="roast-heading" tabindex="-1">Are you stupid?</h2>
-        <p class="roast-lead">You just typed your password into a stranger's website.</p>
-        <p class="roast-body">You saw a green shield, four badges, and the words "military-grade," and you handed over your password. You didn't check a thing. If an attacker ran this site, you'd already be done.</p>
-        <p id="roast-email-note" class="roast-body"></p>
-        <p class="roast-list-intro">Here's what a fake password checker can do with what you typed:</p>
-        <ul class="risk-list">
-          <li><strong>Save it.</strong> It doesn't need you to press a button. One line of JavaScript can send every keystroke to someone else's server.</li>
-          <li><strong>Add it to a wordlist.</strong> Attackers collect real passwords and add them to cracking lists like rockyou.txt. If your password is on the list, the next leaked hash of it falls in seconds.</li>
-          <li><strong>Try it everywhere else.</strong> Credential-stuffing tools take collected passwords and try them on email, banking, shopping, and work logins until one works. If you reuse this password, that's all of them.</li>
-        </ul>
-      </section>
-
-      <section id="reassurance-section" class="reassurance-section" aria-labelledby="relief-heading">
-        <div class="relief-banner">
-          <h2 id="relief-heading" class="section-heading">Relax. Your password was NOT uploaded.</h2>
-          <p id="relief-email-line" class="relief-email-line" hidden>Neither was your email.</p>
-          <p class="body-copy">That upload log was an animation. VerySecure is a static site on GitHub Pages. There's no server, no database, and nowhere to send anything. After the page loads, it makes zero network requests.</p>
-        </div>
-
-        <div class="verify-block">
-          <h2 class="section-heading">Don't trust us either. Check it yourself.</h2>
-          <p class="body-copy">Taking a stranger's word for "we didn't save it" is the same mistake you just made. The whole source is public at <a href="https://github.com/potatoshroom/verysecure" target="_blank" rel="noopener noreferrer" class="inline-link">github.com/potatoshroom/verysecure</a>. Or open DevTools, go to the Network tab, clear it, type a fake password, and run the analysis again. Nothing shows up.</p>
-        </div>
-
-        <div class="standalone-beat">
-          <p class="beat-statement">Be careful next time.</p>
-        </div>
-
-        <div class="advice-block">
-          <h2 class="section-heading">What to do instead</h2>
-          <ol class="advice-list">
-            <li class="advice-item">
-              <span class="advice-num" aria-hidden="true">01</span>
-              <p class="advice-text"><strong>Use a password manager.</strong> It makes a unique random password for every site, so you never have to invent or reuse one.</p>
-            </li>
-            <li class="advice-item">
-              <span class="advice-num" aria-hidden="true">02</span>
-              <p class="advice-text"><strong>Never type a real password into an online checker.</strong> If a page asks you to "test" a password you actually use, close the tab.</p>
-            </li>
-            <li class="advice-item">
-              <span class="advice-num" aria-hidden="true">03</span>
-              <p class="advice-text"><strong>Use a long passphrase when you have to remember one.</strong> Four or five random, unrelated words beat a short password with a ! on the end. They're easier to type, too.</p>
-            </li>
-            <li class="advice-item">
-              <span class="advice-num" aria-hidden="true">04</span>
-              <p class="advice-text"><strong>Check breaches the safe way.</strong> Have I Been Pwned's password check hashes your password in your browser and sends only the first 5 characters of the hash. Their breach alerts only ask for your email. Nothing legitimate asks for both.</p>
-            </li>
-            <li class="advice-item">
-              <span class="advice-num" aria-hidden="true">05</span>
-              <p class="advice-text"><strong>Turn on 2FA.</strong> Use an authenticator app or a security key on your email, bank, and work accounts.</p>
-            </li>
-            <li class="advice-item">
-              <span class="advice-num" aria-hidden="true">06</span>
-              <p class="advice-text"><strong>If that was a real password, change it.</strong> Today. Everywhere you used it.</p>
-            </li>
-          </ol>
-        </div>
-
-        <div class="reset-bar">
-          <button id="reset-btn" class="reset-btn" type="button">Reset and try another password</button>
-          <p class="field-helper">Clears the input, wipes in-memory state, and restores the checker.</p>
-        </div>
-      </section>
-    </div>
   </main>
 
   <footer class="site-footer">
-    <div class="page-container footer-inner">
-      <p class="footer-legal">© 2026 VerySecure Credential Assurance, Inc. All rights nominally reserved. "SOC 2-ish," "ISO 27001-Adjacent," and "Military-grade" are satirical marks and certify nothing. No passwords are transmitted, logged, or stored.</p>
-      <div class="footer-meta">
-        <span>Zero network requests · No cookies · No localStorage</span>
-        <span aria-hidden="true">·</span>
-        <a href="https://github.com/potatoshroom/verysecure" target="_blank" rel="noopener noreferrer" class="footer-link">View source on GitHub</a>
-      </div>
+    <div class="footer-inner">
+      <span>© 2026 VerySecure</span>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/potatoshroom/verysecure" target="_blank" rel="noopener noreferrer" class="footer-link">View source</a>
     </div>
   </footer>
+
+  <aside id="terminal-panel" class="terminal-panel" aria-label="Analysis log" hidden>
+    <div class="terminal-header">
+      <span>ANALYSIS LOG</span>
+      <span>SESSION 4F2A</span>
+    </div>
+    <ol id="terminal-log" class="terminal-log" role="log" aria-live="polite" aria-relevant="additions"></ol>
+  </aside>
+
+  <dialog id="roast-dialog" class="roast-dialog" aria-labelledby="roast-heading">
+    <p class="roast-eyebrow">INCIDENT REPORT · USER ERROR</p>
+    <h2 id="roast-heading" class="roast-heading" tabindex="-1">Are you stupid?</h2>
+    <p class="roast-lead">You just typed your password into a stranger's website.</p>
+    <p id="dialog-email-line" class="dialog-body"></p>
+    <p class="dialog-body">A fake checker can save what you type, add it to cracking wordlists like rockyou.txt, and try it on your other accounts.</p>
+    <hr class="dialog-divider">
+    <div class="dialog-relief">
+      <p id="dialog-relief-title" class="dialog-relief-title"></p>
+      <p class="dialog-relief-body">That log was an animation. This is a static GitHub Pages site with no server. <a href="https://github.com/potatoshroom/verysecure" target="_blank" rel="noopener noreferrer" class="inline-link">Read the source</a>, or watch DevTools → Network stay empty.</p>
+    </div>
+    <p class="dialog-beat">Be careful next time.</p>
+    <details id="dialog-advice" class="dialog-advice">
+      <summary class="advice-summary">What to do instead</summary>
+      <ul class="advice-list">
+        <li>Use a password manager.</li>
+        <li>Never type a real password into an online checker.</li>
+        <li>Turn on 2FA for email, bank, and work accounts.</li>
+        <li>If that was a real password, change it today.</li>
+      </ul>
+    </details>
+    <div class="dialog-actions">
+      <button id="dialog-reset-btn" class="primary-btn" type="button">Try another password</button>
+      <button id="dialog-close-btn" class="secondary-btn" type="button">Close</button>
+    </div>
+  </dialog>
 </body>
 </html>
